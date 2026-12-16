@@ -439,15 +439,35 @@ def svg_inner(markup: str) -> str:
     return markup[start:end]
 
 
+# Підписи вбудованих тегів Structurizr у ключі → українською (власні теги моделі вже українські)
+KEY_UA = [("Deployment Node", "Вузол розгортання"), ("Deployment", "Вузол"), ("Relationship", "Синхронна взаємодія"),
+          ("Boundary, ", "Межа: "), ("Boundary", "Межа"), ("Group", "Група компонентів")]
+LEGEND_NOTE = []  # рядки під ключем (розшифровка скорочень), задаються з командного рядка
+
+
+def translate_key(markup: str) -> str:
+    def fix(m):
+        t = m.group(2)
+        for en, ua in KEY_UA:
+            t = t.replace(en, ua)
+        return m.group(1) + t + m.group(3)
+    return re.sub(r"(<(?:text|tspan)[^>]*>)([^<]+)(</)", fix, markup)
+
+
 def legend_block(key: dict, legend_title: str, x: float, y: float, scale: float) -> tuple[str, float, float]:
-    """Heading + packed key at (x, y); returns (markup, width, height) in diagram units."""
+    """Heading + packed key at (x, y) + optional note lines; returns (markup, width, height) in diagram units."""
     title_fs = 32
     kw, kh = key["w"] * scale, key["h"] * scale
     ky = y + title_fs + 25
     markup = (f'<text x="{x:g}" y="{y + title_fs:g}" font-family="{FONT}" font-size="{title_fs}px" '
               f'font-weight="bold" fill="#444444">{escape(legend_title)}</text>'
-              f'<g transform="translate({x:g},{ky:g}) scale({scale:g})">{svg_inner(key["markup"])}</g>')
-    return markup, kw, ky + kh - y
+              f'<g transform="translate({x:g},{ky:g}) scale({scale:g})">{translate_key(svg_inner(key["markup"]))}</g>')
+    ny = ky + kh + 20
+    for line in LEGEND_NOTE:
+        ny += 34
+        markup += (f'<text x="{x:g}" y="{ny:g}" font-family="{FONT}" font-size="28px" fill="#222222">'
+                   f'{escape(line)}</text>')
+    return markup, kw, ny + 10 - y
 
 
 def compose(diagram: dict, dbox: dict, key: dict | None, legend_title: str, legend_scale: float,
@@ -500,6 +520,7 @@ def font_sizes(svg: str) -> list[float]:
 # --------------------------------------------------------------------------- main export
 
 def export(args) -> None:
+    LEGEND_NOTE[:] = args.legend_note
     dsl = Path(args.workspace).resolve()
     if not dsl.is_file():
         fail(f"workspace not found: {dsl}")
@@ -614,6 +635,7 @@ def main() -> None:
                     help="combined: legend under the diagram + separate <key>-key.*; "
                          "separate: only <key>-key.*; none: no legend")
     ap.add_argument("--legend-title", default="Умовні позначення")
+    ap.add_argument("--legend-note", action="append", default=[], help="text line under the key (repeatable)")
     ap.add_argument("--legend-scale", type=float, default=0.75,
                     help="size of the legend under the diagram relative to Structurizr's key (30px text)")
     ap.add_argument("--min-width", type=int, default=3000, help="minimum PNG width in px (default 3000 = 25 cm @ 300 dpi)")

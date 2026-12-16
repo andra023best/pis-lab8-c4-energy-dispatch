@@ -12,7 +12,7 @@
         "title": "Архітектурний стиль: клієнт-сервер, модульний моноліт і окремий локальний сервіс автоматики"
       },
       {
-        "content": "# 2. Інтеграція з обладнанням і ДГУ через Modbus-адаптери в Сервісі автоматики\n\nDate: 2026-12-17\n\n## Status\n\nAccepted\n\n## Контекст\n\nСилове обладнання (до трьох різнотипних інверторів, BMS АКБ, контактори, станція ліфтів) і контролер ДГУ SmartGen доступні лише через Modbus TCP і Modbus RTU (RS-485) (QR-06). Опитування АКБ — не рідше 1 разу на 5 с (FR-04), сигнал відсікання — за ≤ 500 мс (QR-01). Блокування зустрічної подачі напруги з витримкою ≥ 5 с (QR-07, CON-01) — вимога безпеки.\n\n## Рішення\n\n- Усі звернення до обладнання й контролера ДГУ виконують лише компоненти «Адаптер силового обладнання» та «Адаптер контролера ДГУ» Сервісу автоматики (патерн Adapter ЛР № 7: цільовий інтерфейс ІКонтролерДГУ, реалізація поверх регістрів).\n- Опитування виконується локально в одному процесі з логікою відсікання, без проміжних мереж.\n- Блокування зустрічного вмикання забезпечує апаратна схема ГРЩ і логіка контролера ДГУ; Сервіс автоматики додатково перевіряє стан контакторів і витримку перед командою перемикання.\n\n## Розглянуті альтернативи\n\n- Окремий шлюз IoT із хмарною платформою (MQTT): додає мережевий шар і залежність від інтернету (QR-01, QR-02).\n- Пряме звернення ядра до бібліотеки Modbus без адаптера: прив'язує логіку до протоколу й моделі обладнання, ускладнює заміну інвертора чи контролера.\n\n## Наслідки\n\n- Переваги: заміна моделі інвертора чи контролера змінює лише адаптер; ядро тестується з імітацією адаптерів.\n- Недоліки: потрібна підтримка карт регістрів кожної моделі обладнання.\n",
+        "content": "# 2. Інтеграція з обладнанням і ДГУ через Modbus-адаптери в Сервісі автоматики\n\nDate: 2026-12-17\n\n## Status\n\nAccepted\n\n## Контекст\n\nСилове обладнання (до трьох різнотипних інверторів, BMS АКБ, контактори, станція ліфтів) і контролер ДГУ SmartGen доступні лише через Modbus TCP і Modbus RTU (RS-485) (QR-06). Опитування АКБ — не рідше 1 разу на 5 с (FR-04), сигнал відсікання — за ≤ 500 мс (QR-01). Блокування зустрічної подачі напруги з витримкою ≥ 5 с (QR-07, CON-01) — вимога безпеки.\n\n## Рішення\n\n- Усі звернення до обладнання й контролера ДГУ виконують лише компоненти «Адаптер обладнання» та «Адаптер контролера ДГУ» Сервісу автоматики (патерн Adapter ЛР № 7: цільовий інтерфейс ІКонтролерДГУ, реалізація поверх регістрів).\n- Опитування виконується локально в одному процесі з логікою відсікання, без проміжних мереж.\n- Блокування зустрічного вмикання забезпечує апаратна схема ГРЩ і логіка контролера ДГУ; Сервіс автоматики додатково перевіряє стан контакторів і витримку перед командою перемикання.\n\n## Розглянуті альтернативи\n\n- Окремий шлюз IoT із хмарною платформою (MQTT): додає мережевий шар і залежність від інтернету (QR-01, QR-02).\n- Пряме звернення ядра до бібліотеки Modbus без адаптера: прив'язує логіку до протоколу й моделі обладнання, ускладнює заміну інвертора чи контролера.\n\n## Наслідки\n\n- Переваги: заміна моделі інвертора чи контролера змінює лише адаптер; ядро тестується з імітацією адаптерів.\n- Недоліки: потрібна підтримка карт регістрів кожної моделі обладнання.\n",
         "date": "2026-12-16T22:00:00Z",
         "format": "Markdown",
         "id": "2",
@@ -28,7 +28,7 @@
         "title": "Взаємодія Сервера застосунку з автоматикою через gRPC і асинхронні сповіщення без брокера повідомлень"
       },
       {
-        "content": "# 4. Локальна база SQL Server із зашифрованими резервними копіями й доступ через тунель із TLS 1.3\n\nDate: 2026-12-17\n\n## Status\n\nAccepted\n\n## Контекст\n\nТелеметрію й журнали дій персоналу слід зберігати в локальній СУБД із періодичним шифрованим бекапом (CON-04). Схему БД спроєктовано в ЛР № 4 (21 таблиця, MS SQL Server). Зовнішні сесії мають бути захищені TLS 1.3, а працівники — входити з 2FA (QR-04); мешканці переглядають статус із мобільних пристроїв (QR-05).\n\n## Рішення\n\n- Контейнер «База даних EnergyDispatch» — SQL Server 2022 Express на промисловому ПК; щоденна зашифрована копія передається в об'єктне сховище.\n- Доступ ззовні — через вихідний тунель Cloudflare (TLS 1.3) до зворотного проксі nginx; вхідні порти мережі будинку не відкриваються. 2FA реалізує Сервер застосунку.\n\n## Розглянуті альтернативи\n\n- Хмарна СУБД: суперечить CON-04 і робить автоматику залежною від інтернету.\n- Відкритий порт 443 на роутері будинку: потребує статичної IP-адреси й розширює поверхню атаки.\n\n## Наслідки\n\n- Переваги: дані лишаються в будинку; автоматика працює з БД без інтернету; є позамайданчикова копія.\n- Недоліки: обмеження SQL Server Express (10 ГБ на базу) потребує політики зберігання телеметрії; залежність від сервісу Cloudflare для зовнішнього доступу (локальна мережа працює без нього).\n",
+        "content": "# 4. Локальна база SQL Server із зашифрованими резервними копіями й доступ через тунель із TLS 1.3\n\nDate: 2026-12-17\n\n## Status\n\nAccepted\n\n## Контекст\n\nТелеметрію й журнали дій персоналу слід зберігати в локальній СУБД із періодичним шифрованим бекапом (CON-04). Схему БД спроєктовано в ЛР № 4 (21 таблиця, MS SQL Server). Зовнішні сесії мають бути захищені TLS 1.3, а працівники — входити з 2FA (QR-04); мешканці переглядають статус із мобільних пристроїв (QR-05).\n\n## Рішення\n\n- Контейнер «База даних» — SQL Server 2022 Express на промисловому ПК; щоденна зашифрована копія передається в об'єктне сховище.\n- Доступ ззовні — через вихідний тунель Cloudflare (TLS 1.3) до зворотного проксі nginx; вхідні порти мережі будинку не відкриваються. 2FA реалізує Сервер застосунку.\n\n## Розглянуті альтернативи\n\n- Хмарна СУБД: суперечить CON-04 і робить автоматику залежною від інтернету.\n- Відкритий порт 443 на роутері будинку: потребує статичної IP-адреси й розширює поверхню атаки.\n\n## Наслідки\n\n- Переваги: дані лишаються в будинку; автоматика працює з БД без інтернету; є позамайданчикова копія.\n- Недоліки: обмеження SQL Server Express (10 ГБ на базу) потребує політики зберігання телеметрії; залежність від сервісу Cloudflare для зовнішнього доступу (локальна мережа працює без нього).\n",
         "date": "2026-12-16T22:00:00Z",
         "format": "Markdown",
         "id": "4",
@@ -52,225 +52,210 @@
       {
         "containerInstances": [
           {
-            "containerId": "12",
+            "containerId": "11",
             "environment": "Production",
-            "id": "72",
+            "id": "69",
             "instanceId": 1,
             "properties": {
               "structurizr.dsl.identifier": "webInstance"
             },
             "relationships": [
               {
-                "description": "Викликає API з токеном доступу",
-                "destinationId": "79",
-                "id": "80",
-                "linkedRelationshipId": "43",
-                "sourceId": "72",
+                "description": "Викликає API",
+                "destinationId": "76",
+                "id": "77",
+                "linkedRelationshipId": "40",
+                "sourceId": "69",
                 "technology": "JSON/HTTPS"
               },
               {
-                "description": "Завантажує SPA й надсилає запити до API",
-                "destinationId": "74",
-                "id": "87",
-                "sourceId": "72",
+                "description": "Відкриває сайт",
+                "destinationId": "71",
+                "id": "83",
+                "sourceId": "69",
                 "tags": "Relationship",
-                "technology": "HTTPS, порт 443"
+                "technology": "HTTPS 443"
               }
             ],
             "tags": "Container Instance"
           }
         ],
         "environment": "Production",
-        "id": "71",
+        "id": "68",
         "instances": "1",
         "name": "Пристрій користувача",
         "properties": {
-          "structurizr.dsl.identifier": "954d2feb-3f11-4f4e-8728-be7609dbc002"
+          "structurizr.dsl.identifier": "85d532bc-f881-4ae7-adbe-69de7fdec476"
         },
         "tags": "Element,Deployment Node",
-        "technology": "ПК або смартфон, веб-браузер"
+        "technology": "Браузер на ПК чи смартфоні"
       },
       {
         "environment": "Production",
-        "id": "73",
+        "id": "70",
         "infrastructureNodes": [
           {
-            "description": "Публікує сайт без відкритих вхідних портів, TLS 1.3 (QR-04)",
+            "description": "Захищений вхід без відкритих портів",
             "environment": "Production",
-            "id": "74",
+            "id": "71",
             "name": "Тунель доступу",
             "properties": {
               "structurizr.dsl.identifier": "tunnel"
             },
             "relationships": [
               {
-                "description": "Передає запити через вихідний тунель",
-                "destinationId": "78",
-                "id": "88",
-                "sourceId": "74",
+                "description": "Передає запити",
+                "destinationId": "75",
+                "id": "84",
+                "sourceId": "71",
                 "tags": "Relationship",
-                "technology": "HTTPS (cloudflared)"
+                "technology": "HTTPS-тунель"
               }
             ],
-            "tags": "Element,Infrastructure Node",
+            "tags": "Element,Infrastructure Node,Інфраструктурний вузол",
             "technology": "Cloudflare Tunnel"
           },
           {
-            "description": "Щоденні зашифровані копії бази даних (CON-04)",
+            "description": "Зашифровані копії бази даних",
             "environment": "Production",
-            "id": "75",
-            "name": "Сховище резервних копій",
+            "id": "72",
+            "name": "Сховище копій",
             "properties": {
               "structurizr.dsl.identifier": "backupStorage"
             },
-            "tags": "Element,Infrastructure Node",
-            "technology": "Cloudflare R2 (S3 API)"
+            "tags": "Element,Infrastructure Node,Інфраструктурний вузол",
+            "technology": "Cloudflare R2"
           }
         ],
         "instances": "1",
-        "name": "Хмарна інфраструктура",
+        "name": "Хмара Cloudflare",
         "properties": {
-          "structurizr.dsl.identifier": "195ed4aa-98ef-4362-9513-1e2885474b9b"
+          "structurizr.dsl.identifier": "aa0feef2-4b4a-4d49-9862-e9a6c2e58fcc"
         },
         "tags": "Element,Deployment Node",
-        "technology": "Cloudflare"
+        "technology": "Хмарні сервіси"
       },
       {
         "children": [
           {
-            "children": [
-              {
-                "containerInstances": [
-                  {
-                    "containerId": "25",
-                    "environment": "Production",
-                    "id": "84",
-                    "instanceId": 1,
-                    "properties": {
-                      "structurizr.dsl.identifier": "dbInstance"
-                    },
-                    "relationships": [
-                      {
-                        "description": "Передає зашифровану резервну копію",
-                        "destinationId": "75",
-                        "id": "90",
-                        "sourceId": "84",
-                        "tags": "Relationship",
-                        "technology": "HTTPS (S3 API)"
-                      }
-                    ],
-                    "tags": "Container Instance"
-                  }
-                ],
-                "environment": "Production",
-                "id": "83",
-                "instances": "1",
-                "name": "СКБД",
-                "properties": {
-                  "structurizr.dsl.identifier": "f8a7e80d-d458-4283-a488-92947b005ac1"
-                },
-                "tags": "Element,Deployment Node",
-                "technology": "SQL Server 2022 Express (Linux-контейнер)"
-              }
-            ],
             "containerInstances": [
               {
-                "containerId": "13",
+                "containerId": "12",
                 "environment": "Production",
-                "id": "79",
+                "id": "76",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "apiInstance"
                 },
                 "relationships": [
                   {
-                    "description": "Передає підтвердження наряду й нові пороги",
-                    "destinationId": "81",
-                    "id": "82",
-                    "linkedRelationshipId": "45",
-                    "sourceId": "79",
-                    "technology": "gRPC/HTTP2"
+                    "description": "Передає підтвердження й пороги",
+                    "destinationId": "78",
+                    "id": "79",
+                    "linkedRelationshipId": "42",
+                    "sourceId": "76",
+                    "technology": "gRPC"
                   },
                   {
-                    "description": "Читає статус, зберігає пороги, наряди й облік",
-                    "destinationId": "84",
-                    "id": "85",
-                    "linkedRelationshipId": "44",
-                    "sourceId": "79",
-                    "technology": "SQL (TDS)"
+                    "description": "Читає й записує дані",
+                    "destinationId": "80",
+                    "id": "81",
+                    "linkedRelationshipId": "41",
+                    "sourceId": "76",
+                    "technology": "SQL"
                   }
                 ],
                 "tags": "Container Instance"
               },
               {
-                "containerId": "14",
+                "containerId": "13",
                 "environment": "Production",
-                "id": "81",
+                "id": "78",
                 "instanceId": 1,
                 "properties": {
                   "structurizr.dsl.identifier": "automationInstance"
                 },
                 "relationships": [
                   {
-                    "description": "Зберігає телеметрію, команди, наряди й сесії",
-                    "destinationId": "84",
+                    "description": "Зберігає телеметрію й події",
+                    "destinationId": "80",
+                    "id": "82",
+                    "linkedRelationshipId": "44",
+                    "sourceId": "78",
+                    "technology": "SQL"
+                  }
+                ],
+                "tags": "Container Instance"
+              },
+              {
+                "containerId": "24",
+                "environment": "Production",
+                "id": "80",
+                "instanceId": 1,
+                "properties": {
+                  "structurizr.dsl.identifier": "dbInstance"
+                },
+                "relationships": [
+                  {
+                    "description": "Щодня копіює базу",
+                    "destinationId": "72",
                     "id": "86",
-                    "linkedRelationshipId": "47",
-                    "sourceId": "81",
-                    "technology": "SQL (TDS)"
+                    "sourceId": "80",
+                    "tags": "Relationship",
+                    "technology": "HTTPS"
                   }
                 ],
                 "tags": "Container Instance"
               }
             ],
             "environment": "Production",
-            "id": "77",
+            "id": "74",
             "infrastructureNodes": [
               {
-                "description": "Роздає файли SPA, маршрутизує запити /api",
+                "description": "Роздає сайт, передає запити API",
                 "environment": "Production",
-                "id": "78",
+                "id": "75",
                 "name": "Зворотний проксі",
                 "properties": {
                   "structurizr.dsl.identifier": "proxy"
                 },
                 "relationships": [
                   {
-                    "description": "Передає запити до API",
-                    "destinationId": "79",
-                    "id": "89",
-                    "sourceId": "78",
+                    "description": "Передає запити API",
+                    "destinationId": "76",
+                    "id": "85",
+                    "sourceId": "75",
                     "tags": "Relationship",
-                    "technology": "HTTP, порт 8080"
+                    "technology": "HTTP 8080"
                   }
                 ],
-                "tags": "Element,Infrastructure Node",
+                "tags": "Element,Infrastructure Node,Інфраструктурний вузол",
                 "technology": "nginx"
               }
             ],
             "instances": "1",
             "name": "Промисловий ПК",
             "properties": {
-              "structurizr.dsl.identifier": "4edbe6c9-8e16-4f4b-a4e7-8a1646710d64"
+              "structurizr.dsl.identifier": "3baff8fa-1a1d-49f8-a362-03bf6fdb8333"
             },
             "tags": "Element,Deployment Node",
-            "technology": "Ubuntu Server 24.04 LTS, Docker Engine, апаратний watchdog"
+            "technology": "Ubuntu 24.04, Docker"
           }
         ],
         "environment": "Production",
-        "id": "76",
+        "id": "73",
         "instances": "1",
         "name": "Електрощитова будинку",
         "properties": {
-          "structurizr.dsl.identifier": "a51392f3-5c85-4c57-90f0-9e1c24082ee8"
+          "structurizr.dsl.identifier": "29f9b1c6-0c2c-4c3c-a229-ae5c93056faf"
         },
         "tags": "Element,Deployment Node",
-        "technology": "Шафа автоматики, живлення від ДБЖ"
+        "technology": "Шафа автоматики з ДБЖ"
       }
     ],
     "people": [
       {
-        "description": "Контролює режими живлення, налаштовує пороги SoC, отримує тривоги (ST-01)",
+        "description": "Стежить за живленням, налаштовує пороги відсікання",
         "id": "1",
         "name": "Енергодиспетчер",
         "properties": {
@@ -278,25 +263,25 @@
         },
         "relationships": [
           {
-            "description": "Контролює режими живлення, налаштовує пороги SoC, переглядає тривоги",
-            "destinationId": "11",
-            "id": "26",
+            "description": "Налаштовує пороги, стежить за живленням",
+            "destinationId": "10",
+            "id": "25",
             "sourceId": "1",
             "tags": "Relationship"
           },
           {
-            "description": "Контролює живлення, змінює пороги SoC",
-            "destinationId": "12",
-            "id": "38",
+            "description": "Налаштовує пороги",
+            "destinationId": "11",
+            "id": "36",
             "sourceId": "1",
             "tags": "Relationship",
             "technology": "HTTPS"
           }
         ],
-        "tags": "Element,Person"
+        "tags": "Element,Person,Особа"
       },
       {
-        "description": "Отримує наряд, оглядає ДГУ й підтверджує готовність до пуску (ST-02)",
+        "description": "Оглядає ДГУ й підтверджує пуск",
         "id": "2",
         "name": "Черговий технік",
         "properties": {
@@ -304,297 +289,306 @@
         },
         "relationships": [
           {
-            "description": "Підтверджує готовність ДГУ за нарядом",
-            "destinationId": "11",
-            "id": "27",
+            "description": "Підтверджує пуск ДГУ",
+            "destinationId": "10",
+            "id": "26",
             "sourceId": "2",
             "tags": "Relationship"
           },
           {
-            "description": "Підтверджує або відхиляє пуск ДГУ",
-            "destinationId": "12",
-            "id": "39",
+            "description": "Підтверджує пуск ДГУ",
+            "destinationId": "11",
+            "id": "37",
             "sourceId": "2",
             "tags": "Relationship",
             "technology": "HTTPS"
           }
         ],
-        "tags": "Element,Person"
+        "tags": "Element,Person,Особа"
       },
       {
-        "description": "Встановлює ціну пального, отримує звіт про собівартість енергії (ST-03)",
+        "description": "Голова й бухгалтер: ціна пального, звіти витрат",
         "id": "3",
-        "name": "Голова ОСББ",
+        "name": "Правління ОСББ",
         "properties": {
-          "structurizr.dsl.identifier": "head"
+          "structurizr.dsl.identifier": "board"
         },
         "relationships": [
           {
-            "description": "Встановлює ціну пального, отримує звіт про собівартість",
-            "destinationId": "11",
-            "id": "28",
+            "description": "Вносить ціну пального, отримує звіти",
+            "destinationId": "10",
+            "id": "27",
             "sourceId": "3",
             "tags": "Relationship"
           },
           {
-            "description": "Вносить ціну пального, переглядає звіт",
-            "destinationId": "12",
-            "id": "40",
+            "description": "Отримує звіти",
+            "destinationId": "11",
+            "id": "38",
             "sourceId": "3",
             "tags": "Relationship",
             "technology": "HTTPS"
           }
         ],
-        "tags": "Element,Person"
+        "tags": "Element,Person,Особа"
       },
       {
-        "description": "Отримує звіти й акти витрат (ST-05)",
+        "description": "Дивиться статус живлення",
         "id": "4",
-        "name": "Бухгалтер ОСББ",
-        "properties": {
-          "structurizr.dsl.identifier": "accountant"
-        },
-        "relationships": [
-          {
-            "description": "Отримує звіти й акти витрат",
-            "destinationId": "11",
-            "id": "29",
-            "sourceId": "4",
-            "tags": "Relationship"
-          },
-          {
-            "description": "Отримує звіти й акти витрат",
-            "destinationId": "12",
-            "id": "41",
-            "sourceId": "4",
-            "tags": "Relationship",
-            "technology": "HTTPS"
-          }
-        ],
-        "tags": "Element,Person"
-      },
-      {
-        "description": "Переглядає статус живлення й прогноз автономності без входу в систему (ST-04)",
-        "id": "5",
         "name": "Мешканець будинку",
         "properties": {
           "structurizr.dsl.identifier": "resident"
         },
         "relationships": [
           {
-            "description": "Переглядає статус живлення й прогноз автономності",
-            "destinationId": "11",
-            "id": "30",
-            "sourceId": "5",
+            "description": "Дивиться статус живлення",
+            "destinationId": "10",
+            "id": "28",
+            "sourceId": "4",
             "tags": "Relationship"
           },
           {
-            "description": "Переглядає статус живлення",
-            "destinationId": "12",
-            "id": "42",
-            "sourceId": "5",
+            "description": "Дивиться статус",
+            "destinationId": "11",
+            "id": "39",
+            "sourceId": "4",
             "tags": "Relationship",
             "technology": "HTTPS"
           }
         ],
-        "tags": "Element,Person"
+        "tags": "Element,Person,Особа"
       }
     ],
     "softwareSystems": [
       {
-        "description": "Надає графік погодинних відключень за чергою будинку (ES-01)",
+        "description": "Публікує графік відключень",
         "documentation": {},
-        "id": "6",
+        "id": "5",
         "name": "Сервіс графіків ОСР",
         "properties": {
           "structurizr.dsl.identifier": "osr"
         },
-        "tags": "Element,Software System,External"
+        "tags": "Element,Software System,Зовнішня система"
       },
       {
-        "description": "Інвертори, BMS АКБ, контактори ГРЩ, станція керування ліфтами, датчик пального (ES-02)",
+        "description": "Інвертори, АКБ, контактори будинку",
         "documentation": {},
-        "id": "7",
-        "name": "Силове обладнання будинку",
+        "id": "6",
+        "name": "Силове обладнання",
         "properties": {
           "structurizr.dsl.identifier": "equipment"
         },
-        "tags": "Element,Software System,External"
+        "tags": "Element,Software System,Зовнішня система"
       },
       {
-        "description": "Виконує пуск, перемикання й зупинку ДГУ, передає параметри двигуна (ES-03)",
+        "description": "Пускає й зупиняє генератор",
         "documentation": {},
-        "id": "8",
-        "name": "Контролер ДГУ SmartGen",
+        "id": "7",
+        "name": "Контролер ДГУ",
         "properties": {
           "structurizr.dsl.identifier": "dguController"
         },
-        "tags": "Element,Software System,External"
+        "tags": "Element,Software System,Зовнішня система"
       },
       {
-        "description": "Доставляє наряди, нагадування й тривоги на мобільні пристрої: Telegram Bot API, Push (DEP-03)",
+        "description": "Telegram і Push-повідомлення",
         "documentation": {},
-        "id": "9",
+        "id": "8",
         "name": "Служба сповіщень",
         "properties": {
           "structurizr.dsl.identifier": "notification"
         },
         "relationships": [
           {
-            "description": "Доставляє наряди й нагадування",
+            "description": "Доставляє наряд",
             "destinationId": "2",
-            "id": "36",
-            "sourceId": "9",
+            "id": "34",
+            "sourceId": "8",
             "tags": "Relationship"
           },
           {
-            "description": "Доставляє тривоги про несправність ДГУ",
+            "description": "Доставляє тривоги",
             "destinationId": "1",
-            "id": "37",
-            "sourceId": "9",
+            "id": "35",
+            "sourceId": "8",
             "tags": "Relationship"
           }
         ],
-        "tags": "Element,Software System,External"
+        "tags": "Element,Software System,Зовнішня система"
       },
       {
-        "description": "Приймає акти витрат пального й енергії, 1С/BAS (ES-04)",
+        "description": "Бухгалтерський облік (1С/BAS)",
         "documentation": {},
-        "id": "10",
+        "id": "9",
         "name": "Облікова система ОСББ",
         "properties": {
           "structurizr.dsl.identifier": "accounting"
         },
-        "tags": "Element,Software System,External"
+        "tags": "Element,Software System,Зовнішня система"
       },
       {
         "containers": [
           {
-            "description": "Кабінети диспетчера й правління, екран наряду техніка, публічна сторінка статусу для мешканців",
+            "description": "Кабінети працівників і сторінка статусу",
             "documentation": {},
-            "id": "12",
+            "id": "11",
             "name": "Веб-застосунок",
             "properties": {
               "structurizr.dsl.identifier": "web"
             },
             "relationships": [
               {
-                "description": "Викликає API з токеном доступу",
-                "destinationId": "13",
-                "id": "43",
-                "sourceId": "12",
+                "description": "Викликає API",
+                "destinationId": "12",
+                "id": "40",
+                "sourceId": "11",
                 "tags": "Relationship",
                 "technology": "JSON/HTTPS"
               }
             ],
-            "tags": "Element,Container,Browser",
-            "technology": "TypeScript, React (SPA, PWA)"
+            "tags": "Element,Container,Контейнер,Веб-застосунок",
+            "technology": "React, TypeScript"
           },
           {
-            "description": "Автентифікація з 2FA, пороги SoC, наряди, тривоги, звіти собівартості, статус живлення",
+            "description": "Вхід, пороги, наряди, звіти",
             "documentation": {},
-            "id": "13",
+            "id": "12",
             "name": "Сервер застосунку",
             "properties": {
               "structurizr.dsl.identifier": "api"
             },
             "relationships": [
               {
-                "description": "Читає статус, зберігає пороги, наряди й облік",
-                "destinationId": "25",
-                "id": "44",
-                "sourceId": "13",
+                "description": "Читає й записує дані",
+                "destinationId": "24",
+                "id": "41",
+                "sourceId": "12",
                 "tags": "Relationship",
-                "technology": "SQL (TDS)"
+                "technology": "SQL"
               },
               {
-                "description": "Передає підтвердження наряду й нові пороги",
-                "destinationId": "14",
-                "id": "45",
-                "sourceId": "13",
+                "description": "Передає підтвердження й пороги",
+                "destinationId": "13",
+                "id": "42",
+                "sourceId": "12",
                 "tags": "Relationship",
-                "technology": "gRPC/HTTP2"
+                "technology": "gRPC"
               },
               {
-                "description": "Передає акт витрат",
-                "destinationId": "10",
-                "id": "46",
-                "sourceId": "13",
+                "description": "Передає акти витрат",
+                "destinationId": "9",
+                "id": "43",
+                "sourceId": "12",
                 "tags": "Relationship",
                 "technology": "CSV/HTTPS"
               },
               {
-                "description": "Передає підтвердження наряду й нові пороги",
-                "destinationId": "15",
-                "id": "52",
-                "sourceId": "13",
+                "description": "Передає підтвердження й пороги",
+                "destinationId": "14",
+                "id": "49",
+                "sourceId": "12",
                 "tags": "Relationship",
-                "technology": "gRPC/HTTP2"
+                "technology": "gRPC"
               }
             ],
-            "tags": "Element,Container",
-            "technology": "C#, ASP.NET Core 8 Web API"
+            "tags": "Element,Container,Контейнер",
+            "technology": "ASP.NET Core 8"
           },
           {
             "components": [
               {
-                "description": "Приймає підтвердження наряду й повідомлення про зміну порогів",
+                "description": "Отримує підтвердження й нові пороги",
                 "documentation": {},
                 "group": "Вхідні адаптери",
-                "id": "15",
+                "id": "14",
                 "name": "Приймач команд",
                 "properties": {
                   "structurizr.dsl.identifier": "commandEndpoint"
                 },
                 "relationships": [
                   {
-                    "description": "Передає підтвердження готовності (UC-06, крок 5)",
-                    "destinationId": "18",
-                    "id": "53",
-                    "sourceId": "15",
+                    "description": "Передає підтвердження пуску",
+                    "destinationId": "16",
+                    "id": "50",
+                    "sourceId": "14",
                     "tags": "Relationship"
                   },
                   {
-                    "description": "Сповіщає про зміну порогів (QR-08)",
+                    "description": "Передає нові пороги",
                     "destinationId": "17",
-                    "id": "54",
-                    "sourceId": "15",
+                    "id": "51",
+                    "sourceId": "14",
                     "tags": "Relationship"
                   }
                 ],
-                "tags": "Element,Component",
-                "technology": "gRPC-сервіс (Grpc.AspNetCore)"
+                "tags": "Element,Component,Компонент",
+                "technology": "gRPC"
               },
               {
-                "description": "Запускає цикл телеметрії щосекунди (FR-04) і синхронізацію графіка щогодини (FR-01)",
+                "description": "Запускає цикли за таймером",
                 "documentation": {},
                 "group": "Вхідні адаптери",
-                "id": "16",
-                "name": "Планувальник циклів",
+                "id": "15",
+                "name": "Планувальник",
                 "properties": {
                   "structurizr.dsl.identifier": "scheduler"
                 },
                 "relationships": [
                   {
-                    "description": "Запускає цикл телеметрії й відсікання",
+                    "description": "Запускає цикл щосекунди",
                     "destinationId": "17",
-                    "id": "55",
+                    "id": "52",
+                    "sourceId": "15",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "description": "Запускає прогноз щогодини",
+                    "destinationId": "18",
+                    "id": "53",
+                    "sourceId": "15",
+                    "tags": "Relationship"
+                  }
+                ],
+                "tags": "Element,Component,Компонент",
+                "technology": "BackgroundService"
+              },
+              {
+                "description": "Наряд, пуск і перемикання ДГУ",
+                "documentation": {},
+                "group": "Ядро застосунку",
+                "id": "16",
+                "name": "Керування ДГУ",
+                "properties": {
+                  "structurizr.dsl.identifier": "dguControl"
+                },
+                "relationships": [
+                  {
+                    "description": "Пускає й перемикає ДГУ",
+                    "destinationId": "20",
+                    "id": "57",
                     "sourceId": "16",
                     "tags": "Relationship"
                   },
                   {
-                    "description": "Запускає синхронізацію графіка й прогноз",
-                    "destinationId": "19",
-                    "id": "56",
+                    "description": "Зберігає наряд і сесію",
+                    "destinationId": "21",
+                    "id": "58",
                     "sourceId": "16",
                     "tags": "Relationship"
+                  },
+                  {
+                    "description": "Передає наряд і тривоги",
+                    "destinationId": "19",
+                    "id": "59",
+                    "sourceId": "16",
+                    "tags": "Relationship,Асинхронна взаємодія"
                   }
                 ],
-                "tags": "Element,Component",
-                "technology": ".NET BackgroundService"
+                "tags": "Element,Component,Компонент",
+                "technology": "C#"
               },
               {
-                "description": "Відсікає групи за порогами SoC; при SoC ≤ 15 % ініціює UC-06 (UC-05, спостерігач порогів)",
+                "description": "Відключає групи за порогами",
                 "documentation": {},
                 "group": "Ядро застосунку",
                 "id": "17",
@@ -604,168 +598,155 @@
                 },
                 "relationships": [
                   {
-                    "description": "Читає SoC, подає команди контакторам",
+                    "description": "Ініціює пуск ДГУ при SoC ≤ 15 %",
+                    "destinationId": "16",
+                    "id": "54",
+                    "sourceId": "17",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "description": "Відключає групи",
+                    "destinationId": "22",
+                    "id": "55",
+                    "sourceId": "17",
+                    "tags": "Relationship"
+                  },
+                  {
+                    "description": "Зберігає команди",
                     "destinationId": "21",
-                    "id": "57",
-                    "sourceId": "17",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "description": "Ініціює живлення від ДГУ при SoC ≤ 15 %",
-                    "destinationId": "18",
-                    "id": "58",
-                    "sourceId": "17",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "description": "Зберігає вимірювання й команди комутації",
-                    "destinationId": "20",
-                    "id": "59",
+                    "id": "56",
                     "sourceId": "17",
                     "tags": "Relationship"
                   }
                 ],
-                "tags": "Element,Component",
-                "technology": "C#-модуль"
+                "tags": "Element,Component,Компонент",
+                "technology": "C#"
               },
               {
-                "description": "Перевіряє готовність ДГУ, формує наряд, пускає й перемикає навантаження (UC-06, UC-07)",
+                "description": "Рахує, на скільки вистачить АКБ",
                 "documentation": {},
                 "group": "Ядро застосунку",
                 "id": "18",
-                "name": "Керування ДГУ",
-                "properties": {
-                  "structurizr.dsl.identifier": "dguControl"
-                },
-                "relationships": [
-                  {
-                    "description": "Читає параметри двигуна, пускає й перемикає ДГУ",
-                    "destinationId": "22",
-                    "id": "60",
-                    "sourceId": "18",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "description": "Читає регламент і пальне, зберігає наряд і сесію",
-                    "destinationId": "20",
-                    "id": "61",
-                    "sourceId": "18",
-                    "tags": "Relationship"
-                  },
-                  {
-                    "description": "Передає наряд і тривоги",
-                    "destinationId": "24",
-                    "id": "62",
-                    "sourceId": "18",
-                    "tags": "Relationship,Async"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "C#-модуль"
-              },
-              {
-                "description": "Розраховує дефіцит і автономність, задає прискорений заряд АКБ (UC-02, UC-03)",
-                "documentation": {},
-                "group": "Ядро застосунку",
-                "id": "19",
-                "name": "Сервіс прогнозу автономності",
+                "name": "Прогноз автономності",
                 "properties": {
                   "structurizr.dsl.identifier": "forecast"
                 },
                 "relationships": [
                   {
-                    "description": "Отримує графік відключень",
+                    "description": "Отримує графік",
                     "destinationId": "23",
-                    "id": "63",
-                    "sourceId": "19",
+                    "id": "60",
+                    "sourceId": "18",
                     "tags": "Relationship"
                   },
                   {
-                    "description": "Задає режим прискореного заряду АКБ",
+                    "description": "Зберігає прогноз",
                     "destinationId": "21",
-                    "id": "64",
-                    "sourceId": "19",
+                    "id": "61",
+                    "sourceId": "18",
                     "tags": "Relationship"
                   },
                   {
-                    "description": "Зберігає вікна відключень і прогнози",
-                    "destinationId": "20",
-                    "id": "65",
-                    "sourceId": "19",
+                    "description": "Вмикає прискорений заряд",
+                    "destinationId": "22",
+                    "id": "62",
+                    "sourceId": "18",
                     "tags": "Relationship"
                   }
                 ],
-                "tags": "Element,Component",
-                "technology": "C#-модуль"
+                "tags": "Element,Component,Компонент",
+                "technology": "C#"
               },
               {
-                "description": "Реалізують ІРепозиторій… обладнання, працівників, нарядів і порогів (патерн Repository)",
+                "description": "Надсилає наряди й тривоги",
+                "documentation": {},
+                "group": "Вихідні адаптери",
+                "id": "19",
+                "name": "Адаптер сповіщень",
+                "properties": {
+                  "structurizr.dsl.identifier": "notificationAdapter"
+                },
+                "relationships": [
+                  {
+                    "description": "Надсилає повідомлення",
+                    "destinationId": "8",
+                    "id": "67",
+                    "sourceId": "19",
+                    "tags": "Relationship,Асинхронна взаємодія",
+                    "technology": "JSON/HTTPS"
+                  }
+                ],
+                "tags": "Element,Component,Компонент",
+                "technology": "HttpClient"
+              },
+              {
+                "description": "Регістри контролера ДГУ",
                 "documentation": {},
                 "group": "Вихідні адаптери",
                 "id": "20",
-                "name": "Репозиторії SQL Server",
-                "properties": {
-                  "structurizr.dsl.identifier": "repositories"
-                },
-                "relationships": [
-                  {
-                    "description": "Читає й записує дані",
-                    "destinationId": "25",
-                    "id": "66",
-                    "sourceId": "20",
-                    "tags": "Relationship",
-                    "technology": "SQL (TDS)"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "C#, Dapper"
-              },
-              {
-                "description": "Читає регістри інверторів і BMS, керує контакторами (патерн Adapter)",
-                "documentation": {},
-                "group": "Вихідні адаптери",
-                "id": "21",
-                "name": "Адаптер силового обладнання",
-                "properties": {
-                  "structurizr.dsl.identifier": "equipmentAdapter"
-                },
-                "relationships": [
-                  {
-                    "description": "Читає й записує регістри",
-                    "destinationId": "7",
-                    "id": "67",
-                    "sourceId": "21",
-                    "tags": "Relationship",
-                    "technology": "Modbus TCP / RTU (RS-485)"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "C#, NModbus"
-              },
-              {
-                "description": "Реалізує ІКонтролерДГУ поверх регістрів SmartGen (патерн Adapter)",
-                "documentation": {},
-                "group": "Вихідні адаптери",
-                "id": "22",
                 "name": "Адаптер контролера ДГУ",
                 "properties": {
                   "structurizr.dsl.identifier": "dguAdapter"
                 },
                 "relationships": [
                   {
-                    "description": "Читає й записує регістри",
-                    "destinationId": "8",
-                    "id": "68",
-                    "sourceId": "22",
+                    "description": "Читає й пише регістри",
+                    "destinationId": "7",
+                    "id": "65",
+                    "sourceId": "20",
                     "tags": "Relationship",
                     "technology": "Modbus TCP"
                   }
                 ],
-                "tags": "Element,Component",
-                "technology": "C#, NModbus"
+                "tags": "Element,Component,Компонент",
+                "technology": "NModbus"
               },
               {
-                "description": "Отримує графік відключень черги будинку (патерн Adapter)",
+                "description": "Читання й запис бази даних SQL Server",
+                "documentation": {},
+                "group": "Вихідні адаптери",
+                "id": "21",
+                "name": "Репозиторії",
+                "properties": {
+                  "structurizr.dsl.identifier": "repositories"
+                },
+                "relationships": [
+                  {
+                    "description": "Читає й записує",
+                    "destinationId": "24",
+                    "id": "63",
+                    "sourceId": "21",
+                    "tags": "Relationship",
+                    "technology": "SQL"
+                  }
+                ],
+                "tags": "Element,Component,Компонент",
+                "technology": "Dapper"
+              },
+              {
+                "description": "Регістри інверторів і контакторів",
+                "documentation": {},
+                "group": "Вихідні адаптери",
+                "id": "22",
+                "name": "Адаптер обладнання",
+                "properties": {
+                  "structurizr.dsl.identifier": "equipmentAdapter"
+                },
+                "relationships": [
+                  {
+                    "description": "Читає й пише регістри",
+                    "destinationId": "6",
+                    "id": "64",
+                    "sourceId": "22",
+                    "tags": "Relationship",
+                    "technology": "Modbus"
+                  }
+                ],
+                "tags": "Element,Component,Компонент",
+                "technology": "NModbus"
+              },
+              {
+                "description": "Завантажує графік відключень",
                 "documentation": {},
                 "group": "Вихідні адаптери",
                 "id": "23",
@@ -775,155 +756,133 @@
                 },
                 "relationships": [
                   {
-                    "description": "Запитує графік черги будинку",
-                    "destinationId": "6",
-                    "id": "69",
+                    "description": "Запитує графік",
+                    "destinationId": "5",
+                    "id": "66",
                     "sourceId": "23",
                     "tags": "Relationship",
                     "technology": "JSON/HTTPS"
                   }
                 ],
-                "tags": "Element,Component",
-                "technology": "C#, HttpClient"
-              },
-              {
-                "description": "Реалізує ІСповіщення: формує текст і надсилає з повторними спробами (патерн Adapter)",
-                "documentation": {},
-                "group": "Вихідні адаптери",
-                "id": "24",
-                "name": "Адаптер сповіщень",
-                "properties": {
-                  "structurizr.dsl.identifier": "notificationAdapter"
-                },
-                "relationships": [
-                  {
-                    "description": "Надсилає повідомлення",
-                    "destinationId": "9",
-                    "id": "70",
-                    "sourceId": "24",
-                    "tags": "Relationship,Async",
-                    "technology": "JSON/HTTPS"
-                  }
-                ],
-                "tags": "Element,Component",
-                "technology": "C#, HttpClient"
+                "tags": "Element,Component,Компонент",
+                "technology": "HttpClient"
               }
             ],
-            "description": "Цикл реального часу: телеметрія, відсікання навантаження, керування ДГУ, прогноз автономності; працює без інтернету",
+            "description": "Цикл реального часу в електрощитовій",
             "documentation": {},
-            "id": "14",
+            "id": "13",
             "name": "Сервіс автоматики",
             "properties": {
               "structurizr.dsl.identifier": "automation"
             },
             "relationships": [
               {
-                "description": "Зберігає телеметрію, команди, наряди й сесії",
-                "destinationId": "25",
-                "id": "47",
-                "sourceId": "14",
+                "description": "Зберігає телеметрію й події",
+                "destinationId": "24",
+                "id": "44",
+                "sourceId": "13",
                 "tags": "Relationship",
-                "technology": "SQL (TDS)"
+                "technology": "SQL"
               },
               {
-                "description": "Опитує телеметрію, керує контакторами й інверторами",
+                "description": "Опитує й керує",
+                "destinationId": "6",
+                "id": "45",
+                "sourceId": "13",
+                "tags": "Relationship",
+                "technology": "Modbus"
+              },
+              {
+                "description": "Пускає й перемикає ДГУ",
                 "destinationId": "7",
-                "id": "48",
-                "sourceId": "14",
-                "tags": "Relationship",
-                "technology": "Modbus TCP / RTU (RS-485)"
-              },
-              {
-                "description": "Читає параметри двигуна, подає команди пуску й перемикання",
-                "destinationId": "8",
-                "id": "49",
-                "sourceId": "14",
+                "id": "46",
+                "sourceId": "13",
                 "tags": "Relationship",
                 "technology": "Modbus TCP"
               },
               {
-                "description": "Запитує графік черги будинку",
-                "destinationId": "6",
-                "id": "50",
-                "sourceId": "14",
+                "description": "Завантажує графік",
+                "destinationId": "5",
+                "id": "47",
+                "sourceId": "13",
                 "tags": "Relationship",
                 "technology": "JSON/HTTPS"
               },
               {
                 "description": "Надсилає наряди й тривоги",
-                "destinationId": "9",
-                "id": "51",
-                "sourceId": "14",
-                "tags": "Relationship,Async",
+                "destinationId": "8",
+                "id": "48",
+                "sourceId": "13",
+                "tags": "Relationship,Асинхронна взаємодія",
                 "technology": "JSON/HTTPS"
               }
             ],
-            "tags": "Element,Container",
-            "technology": "C#, .NET 8 Worker Service"
+            "tags": "Element,Container,Контейнер",
+            "technology": ".NET 8 Worker Service"
           },
           {
-            "description": "21 таблиця ЛР № 4: телеметрія, графік і прогноз, налаштування, журнал подій, облік (D1–D5)",
+            "description": "Телеметрія, налаштування, наряди, облік",
             "documentation": {},
-            "id": "25",
-            "name": "База даних EnergyDispatch",
+            "id": "24",
+            "name": "База даних",
             "properties": {
               "structurizr.dsl.identifier": "db"
             },
-            "tags": "Element,Container,Database",
-            "technology": "Microsoft SQL Server 2022"
+            "tags": "Element,Container,Контейнер,База даних",
+            "technology": "SQL Server 2022"
           }
         ],
-        "description": "Прогнозує автономність, відсікає навантаження за порогами SoC, керує ДГУ, рахує собівартість енергії",
+        "description": "Керує живленням будинку під час відключень",
         "documentation": {},
-        "id": "11",
+        "id": "10",
         "name": "ІС диспетчеризації енергозабезпечення",
         "properties": {
           "structurizr.dsl.identifier": "ed"
         },
         "relationships": [
           {
-            "description": "Отримує графік погодинних відключень",
+            "description": "Завантажує графік відключень",
+            "destinationId": "5",
+            "id": "29",
+            "sourceId": "10",
+            "tags": "Relationship"
+          },
+          {
+            "description": "Відключає групи навантаження",
             "destinationId": "6",
-            "id": "31",
-            "sourceId": "11",
+            "id": "30",
+            "sourceId": "10",
             "tags": "Relationship"
           },
           {
-            "description": "Збирає телеметрію, відсікає групи навантаження",
+            "description": "Керує пуском ДГУ",
             "destinationId": "7",
-            "id": "32",
-            "sourceId": "11",
+            "id": "31",
+            "sourceId": "10",
             "tags": "Relationship"
           },
           {
-            "description": "Пускає, перемикає й зупиняє ДГУ",
+            "description": "Надсилає наряди й тривоги",
             "destinationId": "8",
-            "id": "33",
-            "sourceId": "11",
-            "tags": "Relationship"
-          },
-          {
-            "description": "Надсилає наряди, нагадування й тривоги",
-            "destinationId": "9",
-            "id": "34",
-            "sourceId": "11",
-            "tags": "Relationship"
+            "id": "32",
+            "sourceId": "10",
+            "tags": "Relationship,Асинхронна взаємодія"
           },
           {
             "description": "Передає акти витрат",
-            "destinationId": "10",
-            "id": "35",
-            "sourceId": "11",
+            "destinationId": "9",
+            "id": "33",
+            "sourceId": "10",
             "tags": "Relationship"
           }
         ],
-        "tags": "Element,Software System"
+        "tags": "Element,Software System,Розроблювана система"
       }
     ]
   },
   "name": "ІС диспетчеризації гібридного енергозабезпечення",
   "properties": {
-    "structurizr.inspection.error": "33",
+    "structurizr.inspection.error": "31",
     "structurizr.inspection.info": "0",
     "structurizr.inspection.ignore": "0",
     "structurizr.inspection.warning": "0"
@@ -931,88 +890,83 @@
   "views": {
     "componentViews": [
       {
-        "containerId": "14",
-        "description": "Діаграма компонентів контейнера «Сервіс автоматики»",
+        "containerId": "13",
+        "description": "Компоненти Сервісу автоматики у стилі «порти й адаптери»",
         "elements": [
           {
+            "id": "5",
+            "x": 3404,
+            "y": 2080
+          },
+          {
             "id": "6",
-            "x": 3350,
-            "y": 1380
+            "x": 3404,
+            "y": 1560
           },
           {
             "id": "7",
-            "x": 3350,
-            "y": 460
+            "x": 3404,
+            "y": 520
           },
           {
             "id": "8",
-            "x": 3350,
-            "y": 920
+            "x": 3404,
+            "y": 0
           },
           {
-            "id": "9",
-            "x": 3350,
-            "y": 1840
-          },
-          {
-            "id": "13",
+            "id": "12",
             "x": 0,
-            "y": 700
+            "y": 520
+          },
+          {
+            "id": "14",
+            "x": 851,
+            "y": 520
           },
           {
             "id": "15",
-            "x": 650,
-            "y": 700
+            "x": 851,
+            "y": 1560
           },
           {
             "id": "16",
-            "x": 650,
-            "y": 1400
+            "x": 1702,
+            "y": 520
           },
           {
             "id": "17",
-            "x": 1300,
-            "y": 250
+            "x": 1702,
+            "y": 1040
           },
           {
             "id": "18",
-            "x": 1300,
-            "y": 940
+            "x": 1702,
+            "y": 1560
           },
           {
             "id": "19",
-            "x": 1300,
-            "y": 1630
+            "x": 2553,
+            "y": 0
           },
           {
             "id": "20",
-            "x": 2050,
-            "y": 0
+            "x": 2553,
+            "y": 520
           },
           {
             "id": "21",
-            "x": 2050,
-            "y": 460
+            "x": 2553,
+            "y": 1040
           },
           {
             "id": "22",
-            "x": 2050,
-            "y": 920
+            "x": 2553,
+            "y": 1560
           },
           {
             "id": "23",
-            "x": 2050,
-            "y": 1380
-          },
-          {
-            "id": "24",
-            "x": 2050,
-            "y": 1840
-          },
-          {
-            "id": "25",
-            "x": 2700,
-            "y": 0
+            "x": 2553,
+            "y": 2080
           }
         ],
         "externalContainerBoundariesVisible": false,
@@ -1020,6 +974,15 @@
         "name": "Component View: ІС диспетчеризації енергозабезпечення - Сервіс автоматики",
         "order": 3,
         "relationships": [
+          {
+            "id": "49"
+          },
+          {
+            "id": "50"
+          },
+          {
+            "id": "51"
+          },
           {
             "id": "52"
           },
@@ -1054,9 +1017,6 @@
             "id": "62"
           },
           {
-            "id": "63"
-          },
-          {
             "id": "64"
           },
           {
@@ -1067,22 +1027,13 @@
           },
           {
             "id": "67"
-          },
-          {
-            "id": "68"
-          },
-          {
-            "id": "69"
-          },
-          {
-            "id": "70"
           }
         ],
-        "title": "Діаграма компонентів — контейнер «Сервіс автоматики»",
+        "title": "Діаграма компонентів: контейнер «Сервіс автоматики»",
         "paperSize": null,
         "dimensions": {
-          "width": 3990,
-          "height": 2460
+          "width": 4164.8,
+          "height": 3080
         }
       }
     ],
@@ -1093,88 +1044,95 @@
       "styles": {
         "elements": [
           {
-            "fontSize": 30,
+            "fontSize": 40,
+            "stroke": "#1f5f99",
             "tag": "Boundary"
           },
           {
-            "shape": "WebBrowser",
-            "tag": "Browser"
-          },
-          {
-            "background": "#e8f1fa",
-            "stroke": "#1f5f99",
-            "tag": "Component"
-          },
-          {
-            "background": "#cfe2f3",
-            "stroke": "#1f5f99",
-            "tag": "Container"
-          },
-          {
-            "shape": "Cylinder",
-            "tag": "Database"
-          },
-          {
             "background": "#ffffff",
+            "fontSize": 40,
             "stroke": "#555555",
             "tag": "Deployment Node"
           },
           {
-            "fontSize": 30,
+            "fontSize": 36,
             "tag": "Diagram:Description"
           },
           {
-            "fontSize": 44,
+            "fontSize": 52,
             "tag": "Diagram:Title"
           },
           {
             "color": "#000000",
-            "fontSize": 34,
-            "height": 360,
+            "fontSize": 40,
+            "height": 400,
             "stroke": "#000000",
             "tag": "Element",
-            "width": 520
-          },
-          {
-            "background": "#ffffff",
-            "border": "Dashed",
-            "stroke": "#555555",
-            "tag": "External"
+            "width": 580
           },
           {
             "color": "#1f5f99",
-            "fontSize": 30,
+            "fontSize": 40,
             "stroke": "#1f5f99",
             "tag": "Group"
           },
           {
             "background": "#f2f2f2",
             "stroke": "#555555",
-            "tag": "Infrastructure Node"
+            "tag": "Інфраструктурний вузол",
+            "width": 660
+          },
+          {
+            "shape": "Cylinder",
+            "tag": "База даних"
+          },
+          {
+            "shape": "WebBrowser",
+            "tag": "Веб-застосунок"
           },
           {
             "background": "#ffffff",
-            "height": 500,
-            "shape": "Person",
-            "tag": "Person",
-            "width": 520
+            "border": "Dashed",
+            "stroke": "#555555",
+            "tag": "Зовнішня система"
+          },
+          {
+            "background": "#e8f1fa",
+            "stroke": "#1f5f99",
+            "tag": "Компонент"
           },
           {
             "background": "#cfe2f3",
             "stroke": "#1f5f99",
-            "tag": "Software System"
+            "tag": "Контейнер",
+            "width": 660
+          },
+          {
+            "background": "#ffffff",
+            "height": 480,
+            "shape": "Person",
+            "tag": "Особа",
+            "width": 580
+          },
+          {
+            "background": "#cfe2f3",
+            "height": 440,
+            "stroke": "#1f5f99",
+            "tag": "Розроблювана система",
+            "width": 900
           }
         ],
         "relationships": [
           {
-            "style": "Dotted",
-            "tag": "Async"
+            "color": "#333333",
+            "fontSize": 34,
+            "style": "Dashed",
+            "tag": "Relationship",
+            "width": 240
           },
           {
-            "color": "#333333",
-            "fontSize": 28,
-            "style": "Dashed",
-            "tag": "Relationship"
+            "style": "Dotted",
+            "tag": "Асинхронна взаємодія"
           }
         ]
       },
@@ -1182,77 +1140,72 @@
     },
     "containerViews": [
       {
-        "description": "Діаграма контейнерів ІС диспетчеризації енергозабезпечення",
+        "description": "З яких застосунків і сховищ складається система",
         "elements": [
           {
             "id": "1",
-            "x": 1920,
+            "x": 2419,
             "y": 0
           },
           {
             "id": "2",
-            "x": 2700,
-            "y": 0
-          },
-          {
-            "id": "3",
-            "x": 1280,
-            "y": 0
-          },
-          {
-            "id": "4",
-            "x": 640,
-            "y": 0
-          },
-          {
-            "id": "5",
             "x": 0,
             "y": 0
           },
           {
+            "id": "3",
+            "x": 1612,
+            "y": 0
+          },
+          {
+            "id": "4",
+            "x": 806,
+            "y": 0
+          },
+          {
+            "id": "5",
+            "x": 2016,
+            "y": 2140
+          },
+          {
             "id": "6",
-            "x": 1500,
-            "y": 2020
+            "x": 2822,
+            "y": 2140
           },
           {
             "id": "7",
-            "x": 2140,
-            "y": 2020
+            "x": 3628,
+            "y": 2140
           },
           {
             "id": "8",
-            "x": 2780,
-            "y": 2020
+            "x": 3248,
+            "y": 20
           },
           {
             "id": "9",
-            "x": 2700,
-            "y": 830
+            "x": 0,
+            "y": 2140
           },
           {
-            "id": "10",
-            "x": 300,
-            "y": 2020
+            "id": "11",
+            "x": 403,
+            "y": 820
           },
           {
             "id": "12",
-            "x": 300,
-            "y": 800
+            "x": 1209,
+            "y": 820
           },
           {
             "id": "13",
-            "x": 1080,
-            "y": 800
+            "x": 2016,
+            "y": 820
           },
           {
-            "id": "14",
-            "x": 1860,
-            "y": 800
-          },
-          {
-            "id": "25",
-            "x": 1080,
-            "y": 1380
+            "id": "24",
+            "x": 1209,
+            "y": 1440
           }
         ],
         "externalSoftwareSystemBoundariesVisible": false,
@@ -1260,6 +1213,22 @@
         "name": "Container View: ІС диспетчеризації енергозабезпечення",
         "order": 2,
         "relationships": [
+          {
+            "id": "34",
+            "vertices": [
+              {
+                "x": 3561,
+                "y": -150
+              },
+              {
+                "x": 313,
+                "y": -150
+              }
+            ]
+          },
+          {
+            "id": "35"
+          },
           {
             "id": "36"
           },
@@ -1298,39 +1267,45 @@
           },
           {
             "id": "48"
-          },
-          {
-            "id": "49"
-          },
-          {
-            "id": "50"
-          },
-          {
-            "id": "51"
           }
         ],
-        "softwareSystemId": "11",
-        "title": "Діаграма контейнерів — ІС диспетчеризації енергозабезпечення",
+        "softwareSystemId": "10",
+        "title": "Діаграма контейнерів: ІС диспетчеризації енергозабезпечення",
         "paperSize": null,
         "dimensions": {
-          "width": 3420,
-          "height": 2640
+          "width": 4388.8,
+          "height": 3140
         }
       }
     ],
     "deploymentViews": [
       {
-        "description": "Діаграма розгортання, середовище Production",
+        "description": "Де працюють контейнери в робочому середовищі",
         "elements": [
           {
-            "id": "71",
+            "id": "68",
             "x": 0,
             "y": 0
           },
           {
-            "id": "72",
+            "id": "69",
             "x": 0,
-            "y": 450
+            "y": 420
+          },
+          {
+            "id": "70",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "71",
+            "x": 918,
+            "y": 120
+          },
+          {
+            "id": "72",
+            "x": 918,
+            "y": 780
           },
           {
             "id": "73",
@@ -1339,48 +1314,28 @@
           },
           {
             "id": "74",
-            "x": 800,
-            "y": 150
+            "x": 0,
+            "y": 0
           },
           {
             "id": "75",
-            "x": 800,
-            "y": 800
+            "x": 1836,
+            "y": 120
           },
           {
             "id": "76",
-            "x": 0,
-            "y": 0
-          },
-          {
-            "id": "77",
-            "x": 0,
-            "y": 0
+            "x": 2576,
+            "y": 120
           },
           {
             "id": "78",
-            "x": 1600,
-            "y": 150
+            "x": 2576,
+            "y": 780
           },
           {
-            "id": "79",
-            "x": 2250,
-            "y": 150
-          },
-          {
-            "id": "81",
-            "x": 2250,
-            "y": 800
-          },
-          {
-            "id": "83",
-            "x": 0,
-            "y": 0
-          },
-          {
-            "id": "84",
-            "x": 1600,
-            "y": 800
+            "id": "80",
+            "x": 1836,
+            "y": 780
           }
         ],
         "environment": "Production",
@@ -1389,40 +1344,40 @@
         "order": 5,
         "relationships": [
           {
+            "id": "79"
+          },
+          {
+            "id": "81"
+          },
+          {
             "id": "82"
+          },
+          {
+            "id": "83"
+          },
+          {
+            "id": "84"
           },
           {
             "id": "85"
           },
           {
             "id": "86"
-          },
-          {
-            "id": "87"
-          },
-          {
-            "id": "88"
-          },
-          {
-            "id": "89"
-          },
-          {
-            "id": "90"
           }
         ],
-        "softwareSystemId": "11",
-        "title": "Діаграма розгортання — середовище Production",
+        "softwareSystemId": "10",
+        "title": "Діаграма розгортання: середовище Production",
         "paperSize": null,
         "dimensions": {
-          "width": 2890,
-          "height": 1420
+          "width": 3336.0000000000005,
+          "height": 1780
         }
       }
     ],
     "dynamicViews": [
       {
-        "description": "Динамічна діаграма UC-06 «Забезпечити живлення від ДГУ»",
-        "elementId": "11",
+        "description": "Як система забезпечує живлення від ДГУ при критичному розряді АКБ",
+        "elementId": "10",
         "elements": [
           {
             "id": "2",
@@ -1430,39 +1385,39 @@
             "y": 0
           },
           {
-            "id": "7",
-            "x": 2200,
+            "id": "6",
+            "x": 2576,
             "y": 40
+          },
+          {
+            "id": "7",
+            "x": 2576,
+            "y": 760
           },
           {
             "id": "8",
-            "x": 2250,
-            "y": 700
-          },
-          {
-            "id": "9",
-            "x": 1400,
+            "x": 1612,
             "y": 40
           },
           {
-            "id": "12",
+            "id": "11",
             "x": 0,
-            "y": 700
+            "y": 760
+          },
+          {
+            "id": "12",
+            "x": 806,
+            "y": 760
           },
           {
             "id": "13",
-            "x": 700,
-            "y": 700
+            "x": 1612,
+            "y": 760
           },
           {
-            "id": "14",
-            "x": 1400,
-            "y": 700
-          },
-          {
-            "id": "25",
-            "x": 1400,
-            "y": 1340
+            "id": "24",
+            "x": 1612,
+            "y": 1480
           }
         ],
         "externalBoundariesVisible": false,
@@ -1471,168 +1426,163 @@
         "order": 4,
         "relationships": [
           {
-            "description": "Фіксує SoC ≤ 15 % під час опитування АКБ",
-            "id": "48",
+            "description": "Фіксує SoC ≤ 15 %",
+            "id": "45",
             "order": "1",
             "response": false
           },
           {
-            "description": "Читає рівень пального й регламент ДГУ",
-            "id": "47",
+            "description": "Читає рівень пального",
+            "id": "44",
             "order": "2",
             "response": false,
             "vertices": [
               {
-                "x": 1430,
-                "y": 1200
+                "x": 1557,
+                "y": 1320
               }
             ]
           },
           {
-            "description": "Читає параметри двигуна",
-            "id": "49",
+            "description": "Перевіряє стан двигуна",
+            "id": "46",
             "order": "3",
             "response": false,
             "vertices": [
               {
-                "x": 2085,
-                "y": 995
+                "x": 2399,
+                "y": 1140
               }
             ]
           },
           {
-            "description": "Зберігає наряд на пуск зі станом «новий»",
-            "id": "47",
+            "description": "Створює наряд на пуск",
+            "id": "44",
             "order": "4",
             "response": false,
             "vertices": [
               {
-                "x": 1660,
-                "y": 1200
+                "x": 1917,
+                "y": 1320
               }
             ]
           },
           {
-            "description": "Передає наряд черговому техніку",
-            "id": "51",
+            "description": "Надсилає наряд",
+            "id": "48",
             "order": "5",
             "response": false
           },
           {
             "description": "Доставляє наряд",
-            "id": "36",
+            "id": "34",
             "order": "6",
             "response": false
           },
           {
-            "description": "Підтверджує готовність ДГУ після огляду",
-            "id": "39",
+            "description": "Підтверджує готовність ДГУ",
+            "id": "37",
             "order": "7",
             "response": false
           },
           {
-            "description": "Надсилає підтвердження наряду",
-            "id": "43",
+            "description": "Передає підтвердження",
+            "id": "40",
             "order": "8",
             "response": false
           },
           {
-            "description": "Передає підтвердження готовності",
-            "id": "45",
+            "description": "Передає підтвердження",
+            "id": "42",
             "order": "9",
             "response": false
           },
           {
-            "description": "Подає команду пуску, після прогріву перемикає навантаження",
-            "id": "49",
+            "description": "Пускає ДГУ, перемикає навантаження",
+            "id": "46",
             "order": "10",
             "response": false,
             "vertices": [
               {
-                "x": 2085,
-                "y": 765
+                "x": 2399,
+                "y": 780
               }
             ]
           },
           {
-            "description": "Відкриває сесію генерації, фіксує момент переведення",
-            "id": "47",
+            "description": "Відкриває сесію генерації",
+            "id": "44",
             "order": "11",
             "response": false,
             "vertices": [
               {
-                "x": 1890,
-                "y": 1200
+                "x": 2277,
+                "y": 1320
               }
             ]
           }
         ],
-        "title": "Динамічна діаграма — UC-06 «Забезпечити живлення від ДГУ»",
+        "title": "Динамічна діаграма: UC-06 «Забезпечити живлення від ДГУ»",
         "paperSize": null,
         "dimensions": {
-          "width": 2890,
-          "height": 1960
+          "width": 3336.0000000000005,
+          "height": 2480
         }
       }
     ],
     "systemContextViews": [
       {
-        "description": "Діаграма системного контексту ІС диспетчеризації енергозабезпечення",
+        "description": "Хто користується системою і з якими системами вона взаємодіє",
         "elements": [
           {
             "id": "1",
-            "x": 1920,
+            "x": 1612,
             "y": 0
           },
           {
             "id": "2",
-            "x": 2700,
+            "x": 2419,
             "y": 0
           },
           {
             "id": "3",
-            "x": 1280,
+            "x": 806,
             "y": 0
           },
           {
             "id": "4",
-            "x": 640,
+            "x": 0,
             "y": 0
           },
           {
             "id": "5",
-            "x": 0,
-            "y": 0
+            "x": 806,
+            "y": 1620
           },
           {
             "id": "6",
-            "x": 860,
-            "y": 1600
+            "x": 1612,
+            "y": 1620
           },
           {
             "id": "7",
-            "x": 1500,
-            "y": 1600
+            "x": 2419,
+            "y": 1620
           },
           {
             "id": "8",
-            "x": 2140,
-            "y": 1600
+            "x": 2688,
+            "y": 840
           },
           {
             "id": "9",
-            "x": 2700,
-            "y": 860
+            "x": 0,
+            "y": 1620
           },
           {
             "id": "10",
-            "x": 0,
-            "y": 1600
-          },
-          {
-            "id": "11",
-            "x": 1280,
-            "y": 860
+            "x": 1008,
+            "y": 820
           }
         ],
         "enterpriseBoundaryVisible": true,
@@ -1640,6 +1590,9 @@
         "name": "System Context View: ІС диспетчеризації енергозабезпечення",
         "order": 1,
         "relationships": [
+          {
+            "id": "25"
+          },
           {
             "id": "26"
           },
@@ -1669,20 +1622,14 @@
           },
           {
             "id": "35"
-          },
-          {
-            "id": "36"
-          },
-          {
-            "id": "37"
           }
         ],
-        "softwareSystemId": "11",
-        "title": "Діаграма системного контексту — ІС диспетчеризації енергозабезпечення",
+        "softwareSystemId": "10",
+        "title": "Діаграма системного контексту: ІС диспетчеризації енергозабезпечення",
         "paperSize": null,
         "dimensions": {
-          "width": 3340,
-          "height": 2220
+          "width": 3448.0000000000005,
+          "height": 2620
         }
       }
     ]
