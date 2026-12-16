@@ -1,0 +1,8 @@
+tools/
+out/
+report/
+_probe/
+*.docx
+*.pdf
+__pycache__/
+workspace/.structurizr/
